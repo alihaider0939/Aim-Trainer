@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AimLab — Reflex Trainer</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #0f172a;
+      --surface:    rgba(255,255,255,0.05);
+      --border:     rgba(255,255,255,0.08);
+      --blue:       #3b82f6;
+      --blue-glow:  rgba(59,130,246,0.35);
+      --red:        #ef4444;
+      --red-glow:   rgba(239,68,68,0.4);
+      --green:      #22c55e;
+      --green-glow: rgba(34,197,94,0.5);
+      --text:       #e2e8f0;
+      --muted:      #64748b;
+      --combo:      #f59e0b;
+      --radius:     14px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100dvh;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        linear-gradient(rgba(59,130,246,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59,130,246,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #start-screen, #game-screen, #gameover-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hidden { display: none !important; }
+
+    .glass {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: var(--radius);
+    }
+
+    /* ─── Start screen ─────────────────────────────────────────── */
+    #start-screen { gap: 36px; }
+
+    .logo {
+      text-align: center;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    .logo h1 {
+      font-size: clamp(2.8rem, 7vw, 5rem);
+      font-weight: 800;
+      letter-spacing: -2px;
+      background: linear-gradient(135deg, #e2e8f0 0%, var(--blue) 60%, #818cf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .logo p {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .start-card {
+      padding: 36px 40px;
+      width: min(440px, 90vw);
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .stat-preview {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .preview-item {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .preview-item .label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .preview-item .value {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--blue);
+    }
+
+    /* ─── Buttons ──────────────────────────────────────────────── */
+    .btn {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 600;
+      border-radius: 10px;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .btn:hover  { transform: translateY(-2px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn-primary {
+      background: var(--blue);
+      color: #fff;
+      font-size: 1rem;
+      padding: 16px 24px;
+      box-shadow: 0 0 24px var(--blue-glow);
+      letter-spacing: 0.04em;
+    }
+
+    .btn-primary:hover { box-shadow: 0 0 36px var(--blue-glow); }
+
+    .btn-danger {
+      background: var(--red);
+      color: #fff;
+      font-size: 1rem;
+      padding: 16px 24px;
+      box-shadow: 0 0 24px var(--red-glow);
+      letter-spacing: 0.04em;
+    }
+
+    .btn-danger:hover { box-shadow: 0 0 40px var(--red-glow); }
+
+    /* ─── Game screen ──────────────────────────────────────────── */
+    #game-screen {
+      flex-direction: row;
+      align-items: stretch;
+      justify-content: stretch;
+      padding: 0;
+    }
+
+    #hud {
+      width: 180px;
+      flex-shrink: 0;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: rgba(15,23,42,0.8);
+      border-right: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      z-index: 20;
+      overflow-y: auto;
+    }
+
+    .hud-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .hud-block .lbl {
+      font-size: 0.62rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .hud-block .val {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-top: 2px;
+      line-height: 1;
+    }
+
+    .val.blue  { color: var(--blue); }
+    .val.combo { color: var(--combo); }
+
+    #timer-bar-wrap {
+      background: rgba(255,255,255,0.06);
+      border-radius: 6px;
+      height: 6px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    #timer-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue), #818cf8);
+      width: 100%;
+      transition: width 0.25s linear;
+      border-radius: 6px;
+    }
+
+    #timer-bar.urgent {
+      background: linear-gradient(90deg, var(--red), #f97316);
+    }
+
+    #difficulty-badge {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      padding: 4px 0;
+      text-align: center;
+      border-top: 1px solid var(--border);
+      margin-top: 2px;
+    }
+
+    /* ─── Arena ────────────────────────────────────────────────── */
+    #arena {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      cursor: crosshair;
+    }
+
+    #countdown-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15,23,42,0.7);
+      z-index: 30;
+      backdrop-filter: blur(4px);
+    }
+
+    #countdown-number {
+      font-size: clamp(5rem, 20vw, 10rem);
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 0 40px var(--blue-glow);
+      animation: countdown-pop 0.5s ease-out;
+    }
+
+    #countdown-number.go {
+      color: var(--blue);
+      text-shadow: 0 0 60px var(--blue-glow);
+    }
+
+    /* ─── Target elements (created dynamically) ────────────────── */
+    /*
+      Each target is a .target-wrap div containing:
+        canvas.target-arc  — draining expire ring
+        div.target-circle  — the coloured circle
+
+      .target-wrap sits at top/left = top-left corner (no translate),
+      so getBoundingClientRect() is always the exact hit zone.
+    */
+    .target-wrap {
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .target-arc {
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .target-circle {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ff6b6b, var(--red) 60%, #991b1b);
+      box-shadow: 0 0 18px var(--red-glow), 0 0 36px rgba(239,68,68,0.12);
+      transform: scale(0);
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  background 0.12s ease,
+                  box-shadow  0.12s ease,
+                  opacity     0.2s ease;
+      cursor: crosshair;
+    }
+
+    /* Glare — pointer-events off so it never swallows clicks */
+    .target-circle::after {
+      content: '';
+      position: absolute;
+      inset: 22%;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      pointer-events: none;
+    }
+
+    .target-wrap.active .target-circle {
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .target-wrap.hit .target-circle {
+      transform: scale(1);
+      pointer-events: none;
+      background: radial-gradient(circle at 35% 35%, #86efac, var(--green) 60%, #15803d);
+      box-shadow: 0 0 28px var(--green-glow), 0 0 50px rgba(34,197,94,0.18);
+    }
+
+    .target-wrap.expired .target-circle {
+      transform: scale(1);
+      pointer-events: none;
+      background: radial-gradient(circle at 35% 35%, #94a3b8, #475569 60%, #1e293b);
+      box-shadow: none;
+      opacity: 0.45;
+    }
+
+    /* ─── Effects ──────────────────────────────────────────────── */
+    .miss-ripple {
+      position: absolute;
+      border-radius: 50%;
+      border: 2px solid var(--red);
+      transform: translate(-50%, -50%) scale(0);
+      animation: ripple-out 0.45s ease-out forwards;
+      pointer-events: none;
+      width: 50px;
+      height: 50px;
+    }
+
+    .score-popup {
+      position: absolute;
+      font-weight: 800;
+      font-size: 1.1rem;
+      pointer-events: none;
+      transform: translate(-50%, -100%);
+      animation: popup-rise 0.9s ease-out forwards;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+      white-space: nowrap;
+    }
+
+    .particle {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: particle-burst var(--dur, 0.6s) ease-out forwards;
+    }
+
+    /* ─── Game over ────────────────────────────────────────────── */
+    #gameover-screen { gap: 28px; }
+
+    #gameover-screen h2 {
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 800;
+      letter-spacing: -1px;
+      text-align: center;
+    }
+
+    #gameover-screen h2 span { color: var(--blue); }
+
+    .results-card {
+      padding: 32px 36px;
+      width: min(520px, 92vw);
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .result-item {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .result-item.highlight {
+      border-color: var(--blue);
+      background: rgba(59,130,246,0.06);
+    }
+
+    .result-item.highlight .r-val { color: var(--blue); }
+
+    .r-lbl {
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .r-val {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .new-record {
+      font-size: 0.65rem;
+      color: var(--combo);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-top: 2px;
+    }
+
+    /* ─── Keyframes ────────────────────────────────────────────── */
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(-8px); }
+    }
+
+    @keyframes countdown-pop {
+      0%   { transform: scale(1.5); opacity: 0; }
+      100% { transform: scale(1);   opacity: 1; }
+    }
+
+    @keyframes popup-rise {
+      0%   { opacity: 1; transform: translate(-50%, -100%); }
+      100% { opacity: 0; transform: translate(-50%, calc(-100% - 56px)); }
+    }
+
+    @keyframes ripple-out {
+      0%   { transform: translate(-50%, -50%) scale(0); opacity: 0.9; }
+      100% { transform: translate(-50%, -50%) scale(3); opacity: 0; }
+    }
+
+    @keyframes particle-burst {
+      0%   { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--tx, 40px), var(--ty, -40px)) scale(0); opacity: 0; }
+    }
+
+    @keyframes screen-enter {
+      from { opacity: 0; transform: scale(0.97) translateY(10px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .animate-in { animation: screen-enter 0.3s ease-out both; }
+
+    @media (max-width: 600px) {
+      #hud { width: 130px; padding: 10px 8px; gap: 7px; }
+      .hud-block .val { font-size: 1.05rem; }
+      .results-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ─── Start screen ──────────────────────────────────────────── -->
+<div id="start-screen">
+  <div class="logo animate-in">
+    <h1>AimLab</h1>
+    <p>Reflex Trainer</p>
+  </div>
+
+  <div class="glass start-card animate-in">
+    <div class="stat-preview">
+      <div class="preview-item">
+        <div class="label">High Score</div>
+        <div class="value" id="hs-preview">—</div>
+      </div>
+      <div class="preview-item">
+        <div class="label">Duration</div>
+        <div class="value">30s</div>
+      </div>
+      <div class="preview-item">
+        <div class="label">Targets</div>
+        <div class="value">3 – 4</div>
+      </div>
+      <div class="preview-item">
+        <div class="label">Difficulty</div>
+        <div class="value" style="color:var(--combo)">↑ AUTO</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="beginCountdown()">Start Training</button>
+  </div>
+</div>
+
+<!-- ─── Game screen ───────────────────────────────────────────── -->
+<div id="game-screen" class="hidden">
+
+  <div id="hud">
+    <div class="hud-block">
+      <div class="lbl">Score</div>
+      <div class="val blue" id="hud-score">0</div>
+    </div>
+    <div class="hud-block">
+      <div class="lbl">High Score</div>
+      <div class="val" id="hud-highscore">0</div>
+    </div>
+    <div class="hud-block">
+      <div class="lbl">Time</div>
+      <div class="val" id="hud-time">30</div>
+      <div id="timer-bar-wrap"><div id="timer-bar"></div></div>
+    </div>
+    <div class="hud-block">
+      <div class="lbl">Accuracy</div>
+      <div class="val blue" id="hud-accuracy">—</div>
+    </div>
+    <div class="hud-block">
+      <div class="lbl">Hits / Misses</div>
+      <div class="val">
+        <span id="hud-hits"   style="color:var(--blue)">0</span>
+        <span style="color:var(--muted)"> / </span>
+        <span id="hud-misses" style="color:var(--red)">0</span>
+      </div>
+    </div>
+    <div class="hud-block">
+      <div class="lbl">Combo</div>
+      <div class="val combo" id="hud-combo">0×</div>
+    </div>
+    <div class="hud-block">
+      <div class="lbl">Avg React</div>
+      <div class="val" id="hud-avg-react">—</div>
+    </div>
+    <div id="difficulty-badge">EASY</div>
+  </div>
+
+  <div id="arena">
+    <div id="countdown-overlay">
+      <div id="countdown-number">3</div>
+    </div>
+    <!-- targets are created and appended here dynamically -->
+  </div>
+
+</div>
+
+<!-- ─── Game over screen ──────────────────────────────────────── -->
+<div id="gameover-screen" class="hidden">
+  <h2 class="animate-in">Session <span>Complete</span></h2>
+
+  <div class="glass results-card animate-in">
+    <div class="results-grid">
+      <div class="result-item highlight">
+        <div class="r-lbl">Final Score</div>
+        <div class="r-val" id="go-score">0</div>
+        <div class="new-record hidden" id="go-new-record">★ New Record</div>
+      </div>
+      <div class="result-item">
+        <div class="r-lbl">High Score</div>
+        <div class="r-val" id="go-highscore">0</div>
+      </div>
+      <div class="result-item">
+        <div class="r-lbl">Accuracy</div>
+        <div class="r-val" id="go-accuracy">0%</div>
+      </div>
+      <div class="result-item">
+        <div class="r-lbl">Hits / Misses</div>
+        <div class="r-val">
+          <span id="go-hits"   style="color:var(--blue)">0</span>
+          <span style="color:var(--muted)"> / </span>
+          <span id="go-misses" style="color:var(--red)">0</span>
+        </div>
+      </div>
+      <div class="result-item">
+        <div class="r-lbl">Avg Reaction</div>
+        <div class="r-val" id="go-avg-react">—</div>
+      </div>
+      <div class="result-item">
+        <div class="r-lbl">Best Reaction</div>
+        <div class="r-val" id="go-best-react">—</div>
+      </div>
+      <div class="result-item">
+        <div class="r-lbl">Highest Combo</div>
+        <div class="r-val" style="color:var(--combo)" id="go-combo">0×</div>
+      </div>
+      <div class="result-item">
+        <div class="r-lbl">Total Shots</div>
+        <div class="r-val" id="go-shots">0</div>
+      </div>
+    </div>
+    <button class="btn btn-danger" onclick="beginCountdown()">Play Again</button>
+  </div>
+</div>
+
+<script>
+// ─── Config ───────────────────────────────────────────────────────
+const MATCH_DURATION      = 30;
+const COMBO_WINDOW_MS     = 500;
+const DIFFICULTY_INTERVAL = 10;
+const CONCURRENT_TARGETS  = 4;    // how many live targets at once
+const TARGET_LINGER_MS    = 280;  // how long hit/expired state stays visible
+const SPAWN_STAGGER_MS    = 180;  // delay between each initial target spawn
+
+const DIFFICULTY_TIERS = [
+  { label: 'EASY',   minSize: 52, maxSize: 90, expireMs: 2400 },
+  { label: 'MEDIUM', minSize: 40, maxSize: 72, expireMs: 1800 },
+  { label: 'HARD',   minSize: 30, maxSize: 56, expireMs: 1300 },
+];
+
+const SCORE_MAX = 150;
+const SCORE_MIN = 20;
+
+// ─── DOM ──────────────────────────────────────────────────────────
+const screens = {
+  start:    document.getElementById('start-screen'),
+  game:     document.getElementById('game-screen'),
+  gameover: document.getElementById('gameover-screen'),
+};
+
+const arena        = document.getElementById('arena');
+const countdownEl  = document.getElementById('countdown-overlay');
+const countdownNum = document.getElementById('countdown-number');
+const timerBar     = document.getElementById('timer-bar');
+const diffBadge    = document.getElementById('difficulty-badge');
+
+const hud = {
+  score:     document.getElementById('hud-score'),
+  highscore: document.getElementById('hud-highscore'),
+  time:      document.getElementById('hud-time'),
+  accuracy:  document.getElementById('hud-accuracy'),
+  hits:      document.getElementById('hud-hits'),
+  misses:    document.getElementById('hud-misses'),
+  combo:     document.getElementById('hud-combo'),
+  avgReact:  document.getElementById('hud-avg-react'),
+};
+
+// ─── Match state ──────────────────────────────────────────────────
+let state = {};
+
+function freshState() {
+  return {
+    score:          0,
+    hits:           0,
+    misses:         0,
+    combo:          0,
+    highestCombo:   0,
+    reactionTimes:  [],
+    bestReaction:   Infinity,
+    timeLeft:       MATCH_DURATION,
+    lastHitAt:      0,
+    difficultyTier: 0,
+  };
+}
+
+let matchInterval = null;
+
+function clearMatchTimer() {
+  clearInterval(matchInterval);
+  matchInterval = null;
+}
+
+// ─── Persistence ──────────────────────────────────────────────────
+function loadHighScore() {
+  return parseInt(localStorage.getItem('aimlab_hs') || '0', 10);
+}
+
+function saveHighScore(score) {
+  localStorage.setItem('aimlab_hs', String(score));
+}
+
+// ─── Screen routing ───────────────────────────────────────────────
+function showScreen(name) {
+  Object.values(screens).forEach(s => s.classList.add('hidden'));
+  screens[name].classList.remove('hidden');
+}
+
+// ─── Countdown ────────────────────────────────────────────────────
+function beginCountdown() {
+  state = freshState();
+  clearMatchTimer();
+  killAllTargets();
+
+  showScreen('game');
+  countdownEl.classList.remove('hidden');
+
+  const steps = ['3', '2', '1', 'GO'];
+  let i = 0;
+
+  function tick() {
+    countdownNum.textContent     = steps[i];
+    countdownNum.className       = steps[i] === 'GO' ? 'go' : '';
+    countdownNum.style.animation = 'none';
+    void countdownNum.offsetWidth;
+    countdownNum.style.animation = '';
+    i++;
+    if (i < steps.length) setTimeout(tick, 700);
+    else setTimeout(startMatch, 380);
+  }
+  tick();
+}
+
+// ─── Match ────────────────────────────────────────────────────────
+function startMatch() {
+  countdownEl.classList.add('hidden');
+  arena.addEventListener('click', handleArenaClick);
+  refreshHighScoreDisplay();
+  updateHud();
+
+  // Stagger the initial spawns so they don't all pop at once
+  for (let i = 0; i < CONCURRENT_TARGETS; i++) {
+    setTimeout(spawnTarget, i * SPAWN_STAGGER_MS);
+  }
+
+  matchInterval = setInterval(matchTick, 250);
+}
+
+function matchTick() {
+  state.timeLeft -= 0.25;
+
+  const elapsed = MATCH_DURATION - state.timeLeft;
+  state.difficultyTier = Math.min(
+    DIFFICULTY_TIERS.length - 1,
+    Math.floor(elapsed / DIFFICULTY_INTERVAL)
+  );
+
+  hud.time.textContent = Math.ceil(state.timeLeft);
+  const ratio = state.timeLeft / MATCH_DURATION;
+  timerBar.style.width = `${ratio * 100}%`;
+  timerBar.classList.toggle('urgent', ratio < 0.25);
+  diffBadge.textContent = DIFFICULTY_TIERS[state.difficultyTier].label;
+
+  if (state.timeLeft <= 0) endMatch();
+}
+
+function endMatch() {
+  clearMatchTimer();
+  arena.removeEventListener('click', handleArenaClick);
+  killAllTargets();
+
+  const hs    = loadHighScore();
+  const isNew = state.score > hs;
+  if (isNew) saveHighScore(state.score);
+
+  showGameOver(isNew ? state.score : hs, isNew);
+}
+
+// ─── Target class ─────────────────────────────────────────────────
+/*
+  Each Target owns its own DOM subtree, expire arc, and timers.
+  The arena click handler identifies which Target was hit by
+  comparing e.target against each Target's circle element.
+*/
+
+const activeTargets = new Set();
+
+class Target {
+  constructor() {
+    this.alive      = false;    // true while clickable (active state)
+    this.spawnedAt  = 0;
+    this.expireTimer  = null;
+    this.lingerTimer  = null;
+    this.arcRafId     = null;
+
+    // Build DOM
+    this.wrap   = document.createElement('div');
+    this.wrap.className = 'target-wrap';
+
+    this.arc    = document.createElement('canvas');
+    this.arc.className = 'target-arc';
+
+    this.circle = document.createElement('div');
+    this.circle.className = 'target-circle';
+
+    this.wrap.appendChild(this.arc);
+    this.wrap.appendChild(this.circle);
+    arena.appendChild(this.wrap);
+
+    activeTargets.add(this);
+    this._place();
+  }
+
+  _place() {
+    const tier   = DIFFICULTY_TIERS[state.difficultyTier];
+    const size   = randomBetween(tier.minSize, tier.maxSize) | 0;
+    const rect   = arena.getBoundingClientRect();
+    const margin = size / 2 + 8;
+
+    const x = randomBetween(margin, rect.width  - margin - size) | 0;
+    const y = randomBetween(margin, rect.height - margin - size) | 0;
+
+    this.size = size;
+    this.wrap.style.width  = `${size}px`;
+    this.wrap.style.height = `${size}px`;
+    this.wrap.style.left   = `${x}px`;
+    this.wrap.style.top    = `${y}px`;
+
+    // The arc canvas sits 8px outside the circle on each side
+    const arcSize = size + 16;
+    this.arc.width              = arcSize;
+    this.arc.height             = arcSize;
+    this.arc.style.width        = `${arcSize}px`;
+    this.arc.style.height       = `${arcSize}px`;
+    this.arc.style.left         = '-8px';
+    this.arc.style.top          = '-8px';
+
+    this.alive     = true;
+    this.spawnedAt = Date.now();
+    this.wrap.className = 'target-wrap active';
+
+    const expireMs = tier.expireMs;
+    this._animateArc(expireMs);
+    this.expireTimer = setTimeout(() => this._onExpired(), expireMs);
+  }
+
+  _animateArc(durationMs) {
+    const ctx      = this.arc.getContext('2d');
+    const size     = this.arc.width;
+    const cx       = size / 2;
+    const cy       = size / 2;
+    const radius   = size / 2 - 4;
+    const started  = Date.now();
+
+    const draw = (progress) => {
+      ctx.clearRect(0, 0, size, size);
+      if (progress <= 0) return;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * progress);
+      ctx.strokeStyle = `rgba(255,255,255,${0.15 + progress * 0.35})`;
+      ctx.lineWidth   = 3;
+      ctx.lineCap     = 'round';
+      ctx.stroke();
+    };
+
+    const frame = () => {
+      const progress = Math.max(0, 1 - (Date.now() - started) / durationMs);
+      draw(progress);
+      if (progress > 0) this.arcRafId = requestAnimationFrame(frame);
+    };
+
+    draw(1);
+    this.arcRafId = requestAnimationFrame(frame);
+  }
+
+  _stopArc() {
+    cancelAnimationFrame(this.arcRafId);
+    const ctx = this.arc.getContext('2d');
+    ctx.clearRect(0, 0, this.arc.width, this.arc.height);
+  }
+
+  _onExpired() {
+    if (!this.alive) return;
+    this.alive = false;
+    this._stopArc();
+    this.wrap.className = 'target-wrap expired';
+    this._scheduleRespawn();
+  }
+
+  onHit(clickX, clickY) {
+    this.alive = false;
+    clearTimeout(this.expireTimer);
+    this._stopArc();
+    this.wrap.className = 'target-wrap hit';
+
+    spawnParticles(clickX, clickY, this.size);
+    this._scheduleRespawn();
+  }
+
+  _scheduleRespawn() {
+    this.lingerTimer = setTimeout(() => {
+      this.wrap.className = 'target-wrap';       // visually hidden
+      setTimeout(() => this._place(), 160);       // brief gap before reappearing
+    }, TARGET_LINGER_MS);
+  }
+
+  destroy() {
+    clearTimeout(this.expireTimer);
+    clearTimeout(this.lingerTimer);
+    cancelAnimationFrame(this.arcRafId);
+    this.alive = false;
+    this.wrap.remove();
+    activeTargets.delete(this);
+  }
+}
+
+function spawnTarget() {
+  if (state.timeLeft <= 0) return;
+  new Target();
+}
+
+function killAllTargets() {
+  for (const t of [...activeTargets]) t.destroy();
+}
+
+// ─── Click handling ───────────────────────────────────────────────
+function handleArenaClick(e) {
+  // Check each live target for a circle hit using distance from center
+  for (const target of activeTargets) {
+    if (!target.alive) continue;
+
+    const rect = target.wrap.getBoundingClientRect();
+    const cx   = rect.left + rect.width  / 2;
+    const cy   = rect.top  + rect.height / 2;
+    const r    = rect.width / 2;
+    const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+
+    if (dist <= r) {
+      const arenaRect = arena.getBoundingClientRect();
+      registerHit(target, e.clientX - arenaRect.left, e.clientY - arenaRect.top);
+      return; // one hit per click
+    }
+  }
+
+  // Click landed on open arena (or a dead/greyed target — no penalty for those)
+  const clickedADeadTarget = [...activeTargets].some(t => {
+    if (t.alive) return false;
+    const rect = t.wrap.getBoundingClientRect();
+    const dist = Math.hypot(e.clientX - (rect.left + rect.width / 2),
+                            e.clientY - (rect.top  + rect.height / 2));
+    return dist <= rect.width / 2;
+  });
+
+  if (!clickedADeadTarget) {
+    registerMiss(e);
+  }
+}
+
+function registerHit(target, arenaX, arenaY) {
+  const now          = Date.now();
+  const reactionTime = now - target.spawnedAt;
+
+  state.hits++;
+  state.reactionTimes.push(reactionTime);
+  if (reactionTime < state.bestReaction) state.bestReaction = reactionTime;
+
+  const gap = now - state.lastHitAt;
+  state.combo   = gap <= COMBO_WINDOW_MS ? state.combo + 1 : 1;
+  state.lastHitAt = now;
+  if (state.combo > state.highestCombo) state.highestCombo = state.combo;
+
+  const earned = calcScore(target.size) + Math.max(0, state.combo - 1) * 5;
+  state.score += earned;
+
+  target.onHit(arenaX, arenaY);
+  showScorePopup(arenaX, arenaY, `+${earned}`, state.combo >= 3 ? 'var(--combo)' : 'var(--blue)');
+  updateHud();
+}
+
+function registerMiss(e) {
+  state.misses++;
+  state.combo = 0;
+
+  const rect = arena.getBoundingClientRect();
+  spawnRipple(e.clientX - rect.left, e.clientY - rect.top);
+  updateHud();
+}
+
+function calcScore(targetSize) {
+  const tier  = DIFFICULTY_TIERS[state.difficultyTier];
+  const range = tier.maxSize - tier.minSize;
+  const t     = range === 0 ? 0 : (tier.maxSize - targetSize) / range;
+  return Math.round(SCORE_MIN + t * (SCORE_MAX - SCORE_MIN));
+}
+
+// ─── Visual effects ───────────────────────────────────────────────
+function showScorePopup(x, y, text, color) {
+  const el       = document.createElement('div');
+  el.className   = 'score-popup';
+  el.textContent = text;
+  el.style.left  = `${x}px`;
+  el.style.top   = `${y}px`;
+  el.style.color = color;
+  arena.appendChild(el);
+  el.addEventListener('animationend', () => el.remove(), { once: true });
+}
+
+function spawnRipple(x, y) {
+  const el      = document.createElement('div');
+  el.className  = 'miss-ripple';
+  el.style.left = `${x}px`;
+  el.style.top  = `${y}px`;
+  arena.appendChild(el);
+  el.addEventListener('animationend', () => el.remove(), { once: true });
+}
+
+function spawnParticles(cx, cy, targetSize) {
+  const count  = Math.round(randomBetween(7, 13));
+  const colors = ['#ef4444', '#f97316', '#fbbf24', '#fb923c'];
+
+  for (let i = 0; i < count; i++) {
+    const angle = (i / count) * 2 * Math.PI + randomBetween(0, 0.5);
+    const dist  = randomBetween(targetSize * 0.4, targetSize * 1.1);
+    const size  = randomBetween(4, 9) | 0;
+    const dur   = randomBetween(0.38, 0.68).toFixed(2);
+
+    const el            = document.createElement('div');
+    el.className        = 'particle';
+    el.style.left       = `${cx}px`;
+    el.style.top        = `${cy}px`;
+    el.style.width      = `${size}px`;
+    el.style.height     = `${size}px`;
+    el.style.background = colors[Math.floor(Math.random() * colors.length)];
+    el.style.setProperty('--tx',  `${(Math.cos(angle) * dist).toFixed(1)}px`);
+    el.style.setProperty('--ty',  `${(Math.sin(angle) * dist).toFixed(1)}px`);
+    el.style.setProperty('--dur', `${dur}s`);
+
+    arena.appendChild(el);
+    el.addEventListener('animationend', () => el.remove(), { once: true });
+  }
+}
+
+// ─── HUD ──────────────────────────────────────────────────────────
+function updateHud() {
+  const total    = state.hits + state.misses;
+  const acc      = total > 0 ? Math.round((state.hits / total) * 100) : null;
+  const avgReact = state.reactionTimes.length
+    ? Math.round(state.reactionTimes.reduce((a, b) => a + b, 0) / state.reactionTimes.length)
+    : null;
+
+  hud.score.textContent    = state.score;
+  hud.hits.textContent     = state.hits;
+  hud.misses.textContent   = state.misses;
+  hud.combo.textContent    = `${state.combo}×`;
+  hud.accuracy.textContent = acc      !== null ? `${acc}%`      : '—';
+  hud.avgReact.textContent = avgReact !== null ? `${avgReact}ms` : '—';
+}
+
+function refreshHighScoreDisplay() {
+  const hs = loadHighScore();
+  hud.highscore.textContent                          = hs;
+  document.getElementById('hs-preview').textContent = hs || '—';
+}
+
+// ─── Game over ────────────────────────────────────────────────────
+function showGameOver(highScore, isNewRecord) {
+  const total    = state.hits + state.misses;
+  const acc      = total > 0 ? Math.round((state.hits / total) * 100) : 0;
+  const avgReact = state.reactionTimes.length
+    ? Math.round(state.reactionTimes.reduce((a, b) => a + b, 0) / state.reactionTimes.length)
+    : null;
+  const bestMs   = isFinite(state.bestReaction) ? state.bestReaction : null;
+
+  document.getElementById('go-score').textContent      = state.score;
+  document.getElementById('go-highscore').textContent  = highScore;
+  document.getElementById('go-accuracy').textContent   = `${acc}%`;
+  document.getElementById('go-hits').textContent       = state.hits;
+  document.getElementById('go-misses').textContent     = state.misses;
+  document.getElementById('go-avg-react').textContent  = avgReact !== null ? `${avgReact}ms` : '—';
+  document.getElementById('go-best-react').textContent = bestMs   !== null ? `${bestMs}ms`   : '—';
+  document.getElementById('go-combo').textContent      = `${state.highestCombo}×`;
+  document.getElementById('go-shots').textContent      = total;
+  document.getElementById('go-new-record').classList.toggle('hidden', !isNewRecord);
+
+  showScreen('gameover');
+  refreshHighScoreDisplay();
+}
+
+// ─── Utility ──────────────────────────────────────────────────────
+function randomBetween(min, max) {
+  return Math.random() * (max - min) + min;
+}
+
+// ─── Init ─────────────────────────────────────────────────────────
+refreshHighScoreDisplay();
+showScreen('start');
+</script>
+</body>
+</html>
